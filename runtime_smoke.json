@@ -1,0 +1,10 @@
+{
+  "project_intro": "基于 Go 实现的精密时间控制平面服务项目，一款后端服务，完成 PTP/NTP 时间源选择、时钟质量评估与同步意图下发。",
+  "mode": "service",
+  "start": "go run ./cmd/time-control-plane",
+  "workdir": ".",
+  "env": {"HTTP_ADDR": ":18096"},
+  "ready_url": "http://127.0.0.1:18096/healthz",
+  "ready_status": [200],
+  "startup_timeout": 20
+}
