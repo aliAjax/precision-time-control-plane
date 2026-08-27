@@ -1,0 +1,14 @@
+server:
+  http_addr: ":8096"
+  read_timeout: 15s
+  shutdown_timeout: 10s
+logging:
+  level: INFO
+  format: json
+protocols:
+  ptp_event_addr: ":319"
+  ptp_general_addr: ":320"
+  ntp_addr: ":123"
+rollout:
+  default_lease: 5m
+  batch_size: 10
