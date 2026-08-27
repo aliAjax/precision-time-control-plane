@@ -1,0 +1,10 @@
+services:
+  control-plane:
+    build: .
+    environment:
+      HTTP_ADDR: :8096
+      LOG_LEVEL: INFO
+    ports:
+      - "8096:8096"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
