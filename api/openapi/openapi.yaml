@@ -1,0 +1,73 @@
+openapi: 3.1.0
+info:
+  title: Precision Time Control Plane API
+  version: 1.0.0
+servers: [{url: http://localhost:8096}]
+paths:
+  /healthz:
+    get: {operationId: health, responses: {'200': {description: Healthy, content: {application/json: {schema: {$ref: '#/components/schemas/Status'}}}}}}
+  /readyz:
+    get: {operationId: ready, responses: {'200': {description: Ready, content: {application/json: {schema: {$ref: '#/components/schemas/Status'}}}}}}
+  /api/v1/time-domains:
+    get: {operationId: listTimeDomains, responses: {'200': {description: Time domains, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TimeDomain'}}}}}}}
+    post:
+      operationId: createTimeDomain
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TimeDomain'}}}}
+      responses: {'201': {description: Created}, '400': {$ref: '#/components/responses/BadRequest'}}
+  /api/v1/clocks:
+    get: {operationId: listClocks, responses: {'200': {description: Clocks}}}
+    post: {operationId: createClock, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Clock'}}}}, responses: {'201': {description: Created}, '400': {$ref: '#/components/responses/BadRequest'}}}
+  /api/v1/ports:
+    get: {operationId: listPorts, responses: {'200': {description: Ports}}}
+    post: {operationId: createPort, requestBody: {required: true, content: {application/json: {schema: {type: object}}}}, responses: {'201': {description: Created}}}
+  /api/v1/sources:
+    get: {operationId: listSources, responses: {'200': {description: Sources}}}
+    post: {operationId: createSource, requestBody: {required: true, content: {application/json: {schema: {type: object}}}}, responses: {'201': {description: Created}}}
+  /api/v1/leap-events:
+    get: {operationId: listLeapEvents, responses: {'200': {description: Leap events}}}
+    post: {operationId: createLeapEvent, requestBody: {required: true, content: {application/json: {schema: {type: object}}}}, responses: {'201': {description: Created}}}
+  /api/v1/quality/snapshots:
+    post:
+      operationId: createQualitySnapshot
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [offset_ns, delay_ns], properties: {offset_ns: {type: number}, delay_ns: {type: number}}}}}}
+      responses: {'200': {description: Calculated quality, content: {application/json: {schema: {$ref: '#/components/schemas/Quality'}}}}}
+  /api/v1/quality/anomalies:
+    get: {operationId: listQualityAnomalies, responses: {'200': {description: Anomalies}}}
+  /api/v1/intents:
+    post:
+      operationId: createIntent
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Intent'}}}}
+      responses: {'201': {description: Draft created}, '400': {$ref: '#/components/responses/BadRequest'}}
+  /api/v1/intents/{id}:
+    get:
+      operationId: getIntent
+      parameters: [{$ref: '#/components/parameters/ID'}]
+      responses: {'200': {description: Intent}, '404': {$ref: '#/components/responses/NotFound'}}
+  /api/v1/intents/{id}/publish:
+    post:
+      operationId: publishIntent
+      parameters: [{$ref: '#/components/parameters/ID'}, {$ref: '#/components/parameters/IdempotencyKey'}]
+      responses: {'200': {description: Published}, '409': {description: Lease or state conflict}}
+  /api/v1/intents/{id}/ack:
+    post:
+      operationId: acknowledgeIntent
+      parameters: [{$ref: '#/components/parameters/ID'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [node_id, accepted], properties: {node_id: {type: string}, accepted: {type: boolean}, message: {type: string}}}}}}
+      responses: {'202': {description: Acknowledgement accepted}}
+  /api/v1/audit:
+    get: {operationId: listAuditEvents, responses: {'200': {description: Hash chained audit events}}}
+components:
+  parameters:
+    ID: {name: id, in: path, required: true, schema: {type: string}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: false, schema: {type: string, maxLength: 128}}
+  responses:
+    BadRequest: {description: Invalid request, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+    NotFound: {description: Resource not found, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+  schemas:
+    Status: {type: object, required: [status], properties: {status: {type: string}}}
+    TimeDomain: {type: object, required: [name, profile], properties: {id: {type: string}, name: {type: string}, profile: {type: string}, version: {type: integer, format: int64}}}
+    Clock: {type: object, required: [domain_id, role, identity], properties: {id: {type: string}, domain_id: {type: string}, name: {type: string}, role: {enum: [grandmaster, boundary, ordinary]}, identity: {type: string}, priority1: {type: integer, minimum: 0, maximum: 255}, priority2: {type: integer, minimum: 0, maximum: 255}, clock_class: {type: integer, minimum: 0, maximum: 255}}}
+    Quality: {type: object, properties: {offset_ns: {type: integer, format: int64}, path_delay_ns: {type: integer, format: int64}, frequency_ppb: {type: number}, jitter_ns: {type: number}, level: {enum: [EXCELLENT, GOOD, DEGRADED, FAILED]}, updated_at: {type: string, format: date-time}}}
+    Intent: {type: object, required: [domain_id], properties: {id: {type: string}, domain_id: {type: string}, version: {type: integer, format: int64}, state: {type: string}, lease_until: {type: string, format: date-time}, fencing_token: {type: integer, format: int64}, batch: {type: integer, minimum: 1}, config: {type: object, additionalProperties: {type: string}}}}
+    Error: {type: object, required: [error], properties: {error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}}}, at: {type: string, format: date-time}}}
