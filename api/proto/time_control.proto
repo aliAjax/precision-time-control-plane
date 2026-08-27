@@ -1,0 +1,12 @@
+syntax = "proto3";
+package timecontrol.v1;
+option go_package = "example.com/precision-time-control-plane/api/timecontrol/v1";
+service ClockPlanner { rpc Plan(PlanRequest) returns (PlanResponse); }
+service ClockAgent { rpc Report(ReportRequest) returns (ReportResponse); }
+service Diagnostics { rpc Replay(ReplayRequest) returns (ReplayResponse); }
+message PlanRequest { string domain_id = 1; map<string,string> configuration = 2; }
+message PlanResponse { string intent_id = 1; uint64 fencing_token = 2; }
+message ReportRequest { string node_id = 1; string intent_id = 2; bool accepted = 3; }
+message ReportResponse { bool recorded = 1; }
+message ReplayRequest { string replay_id = 1; }
+message ReplayResponse { string digest = 1; string quality_level = 2; }

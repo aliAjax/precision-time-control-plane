@@ -1,0 +1,5 @@
+CREATE TABLE time_domains (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, profile TEXT NOT NULL, version BIGINT NOT NULL, created_at TIMESTAMP NOT NULL, updated_at TIMESTAMP NOT NULL);
+CREATE TABLE clocks (id TEXT PRIMARY KEY, domain_id TEXT NOT NULL REFERENCES time_domains(id), identity TEXT NOT NULL UNIQUE, role TEXT NOT NULL, priority1 INTEGER NOT NULL, priority2 INTEGER NOT NULL, clock_class INTEGER NOT NULL, version BIGINT NOT NULL);
+CREATE TABLE intents (id TEXT PRIMARY KEY, domain_id TEXT NOT NULL REFERENCES time_domains(id), version BIGINT NOT NULL, state TEXT NOT NULL, lease_until TIMESTAMP NOT NULL, fencing_token BIGINT NOT NULL UNIQUE, payload TEXT NOT NULL, created_at TIMESTAMP NOT NULL);
+CREATE TABLE intent_acks (intent_id TEXT NOT NULL REFERENCES intents(id), node_id TEXT NOT NULL, accepted BOOLEAN NOT NULL, message TEXT NOT NULL, received_at TIMESTAMP NOT NULL, PRIMARY KEY(intent_id,node_id));
+CREATE TABLE audit_events (id TEXT PRIMARY KEY, event_type TEXT NOT NULL, subject TEXT NOT NULL, payload TEXT NOT NULL, previous_hash TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, created_at TIMESTAMP NOT NULL);
